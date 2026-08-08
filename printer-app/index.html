@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#2196F3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Printer 58mm</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            padding: 16px;
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+        }
+        .header {
+            background: #2196F3;
+            color: white;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .status-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+        .status-bar.connected {
+            border-color: #4CAF50;
+            background: #f1f8e9;
+        }
+        .status-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #bdbdbd;
+            flex-shrink: 0;
+        }
+        .status-dot.connected {
+            background: #4CAF50;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .status-text { flex: 1; font-size: 14px; font-weight: 500; color: #333; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-primary { background: #2196F3; color: white; }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-orange { background: #FF9800; color: white; }
+        .btn-purple { background: #9C27B0; color: white; }
+        .btn-danger { background: #f44336; color: white; }
+        .btn-sm { padding: 8px 16px; font-size: 12px; width: auto; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .card-title { font-weight: 600; font-size: 14px; color: #555; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        input:focus, textarea:focus { outline: none; border-color: #2196F3; }
+        textarea { resize: vertical; min-height: 60px; }
+        .device-list {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 4px 0 12px 0;
+            -webkit-overflow-scrolling: touch;
+        }
+        .device-item {
+            flex: 0 0 120px;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .device-item:active { transform: scale(0.95); }
+        .device-item.active { border-color: #4CAF50; background: #f1f8e9; }
+        .device-item .icon { font-size: 28px; }
+        .device-item .name { font-size: 12px; font-weight: 500; margin-top: 4px; }
+        .device-item .mac { font-size: 10px; color: #999; }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            max-width: 90%;
+            text-align: center;
+            z-index: 999;
+        }
+        .toast.show { opacity: 1; }
+        .toast.success { background: #4CAF50; }
+        .toast.error { background: #f44336; }
+        .spacer { height: 10px; }
+        .flex { display: flex; gap: 10px; align-items: center; }
+        .flex-1 { flex: 1; }
+        .text-center { text-align: center; }
+        .text-muted { color: #999; font-size: 12px; }
+        .mt-8 { margin-top: 8px; }
+        .mb-8 { margin-bottom: 8px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🖨️ Printer 58mm</h1>
+        <span style="font-size:12px;opacity:0.8;">v1.0</span>
+    </div>
+
+    <div id="statusBar" class="status-bar">
+        <div id="statusDot" class="status-dot"></div>
+        <span id="statusText" class="status-text">Belum terhubung</span>
+        <button id="disconnectBtn" class="btn btn-danger btn-sm hidden">Putus</button>
+    </div>
+
+    <button id="scanBtn" class="btn btn-primary mb-8">🔍 Scan Printer Bluetooth</button>
+
+    <div id="deviceSection" class="hidden">
+        <div class="card">
+            <div class="card-title">📋 Printer Terdeteksi</div>
+            <div id="deviceList" class="device-list"></div>
+            <div id="noDevice" class="text-center text-muted mt-8">Tidak ada printer ditemukan</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">✏️ Cetak Teks</div>
+        <textarea id="textInput" placeholder="Tulis teks di sini...">Halo dari aplikasi!</textarea>
+        <div class="spacer"></div>
+        <button id="printTextBtn" class="btn btn-success" disabled>📝 Cetak Teks</button>
+    </div>
+
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-title">🖼️ Cetak Gambar</div>
+            <button id="printImageBtn" class="btn btn-purple" disabled>Pilih & Cetak</button>
+        </div>
+        <div class="card">
+            <div class="card-title">🧾 Cetak Struk</div>
+            <button id="printReceiptBtn" class="btn btn-orange" disabled>Cetak Contoh</button>
+        </div>
+    </div>
+
+    <div class="card" style="background:#fff8e1;border:1px solid #ffcc02;">
+        <div style="font-size:13px;color:#555;">
+            <strong>💡 Tips:</strong>
+            <ol style="padding-left:20px;margin-top:4px;">
+                <li>Pair printer di pengaturan Bluetooth HP</li>
+                <li>Klik "Scan Printer Bluetooth"</li>
+                <li>Pilih printer dari daftar</li>
+                <li>Mulai cetak!</li>
+            </ol>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const SERVICE_UUID = '000018f0-0000-1000-8000-00805f9b34fb';
+        const CHARACTERISTIC_UUID = '00002af1-0000-1000-8000-00805f9b34fb';
+
+        let device = null;
+        let server = null;
+        let characteristic = null;
+        let isConnected = false;
+
+        const statusBar = document.getElementById('statusBar');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const scanBtn = document.getElementById('scanBtn');
+        const deviceSection = document.getElementById('deviceSection');
+        const deviceList = document.getElementById('deviceList');
+        const noDevice = document.getElementById('noDevice');
+        const textInput = document.getElementById('textInput');
+        const printTextBtn = document.getElementById('printTextBtn');
+        const printImageBtn = document.getElementById('printImageBtn');
+        const printReceiptBtn = document.getElementById('printReceiptBtn');
+        const toast = document.getElementById('toast');
+
+        function showToast(msg, type = '') {
+            toast.textContent = msg;
+            toast.className = 'toast show ' + type;
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.className = 'toast'; }, 3000);
+        }
+
+        function updateStatus(connected, msg) {
+            isConnected = connected;
+            statusBar.className = 'status-bar' + (connected ? ' connected' : '');
+            statusDot.className = 'status-dot' + (connected ? ' connected' : '');
+            statusText.textContent = msg || (connected ? 'Terhubung' : 'Belum terhubung');
+            disconnectBtn.className = 'btn btn-danger btn-sm' + (connected ? '' : ' hidden');
+            printTextBtn.disabled = !connected;
+            printImageBtn.disabled = !connected;
+            printReceiptBtn.disabled = !connected;
+        }
+
+        async function scanAndConnect() {
+            if (!navigator.bluetooth) {
+                showToast('❌ Web Bluetooth tidak didukung browser ini!', 'error');
+                return;
+            }
+            try {
+                scanBtn.disabled = true;
+                showToast('🔍 Mencari printer...');
+                device = await navigator.bluetooth.requestDevice({
+                    filters: [
+                        { services: [SERVICE_UUID] },
+                        { namePrefix: 'Printer' },
+                        { namePrefix: '58mm' },
+                        { namePrefix: 'Thermal' }
+                    ],
+                    optionalServices: [SERVICE_UUID]
+                });
+                showToast('✅ Device ditemukan: ' + device.name);
+                server = await device.gatt.connect();
+                const service = await server.getPrimaryService(SERVICE_UUID);
+                characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+                updateStatus(true, 'Terhubung ke ' + device.name);
+                showToast('✅ Terhubung!', 'success');
+                addDeviceToList(device);
+            } catch (err) {
+                if (err.message.includes('cancelled')) {
+                    showToast('⏹️ Dibatalkan');
+                } else {
+                    showToast('❌ Error: ' + err.message, 'error');
+                }
+                updateStatus(false, 'Gagal konek');
+            } finally {
+                scanBtn.disabled = false;
+            }
+        }
+
+        function addDeviceToList(dev) {
+            deviceSection.classList.remove('hidden');
+            noDevice.classList.add('hidden');
+            const item = document.createElement('div');
+            item.className = 'device-item' + (isConnected && dev.id === device?.id ? ' active' : '');
+            item.innerHTML = `
+                <span class="icon">🖨️</span>
+                <span class="name">${dev.name || 'Printer'}</span>
+                <span class="mac">${dev.id || ''}</span>
+            `;
+            item.onclick = () => { if (!isConnected) { device = dev; scanAndConnect(); } };
+            deviceList.prepend(item);
+        }
+
+        async function disconnect() {
+            try { if (server) await server.disconnect(); } catch (e) {}
+            device = null; server = null; characteristic = null;
+            updateStatus(false, 'Terputus');
+            showToast('Terputus dari printer');
+        }
+
+        async function sendToPrinter(data) {
+            if (!characteristic || !isConnected) throw new Error('Printer tidak terhubung');
+            await characteristic.writeValue(data);
+        }
+
+        function createPrintCommand(text) {
+            const bytes = [];
+            bytes.push(0x1B, 0x40);
+            bytes.push(0x1B, 0x21, 0x30);
+            for (let i = 0; i < text.length; i++) bytes.push(text.charCodeAt(i));
+            bytes.push(0x0A);
+            bytes.push(0x1B, 0x64, 0x03);
+            bytes.push(0x1D, 0x56, 0x00);
+            return new Uint8Array(bytes);
+        }
+
+        function createReceiptCommand() {
+            const lines = [
+                '  TOKO MAKMUR  ',
+                '----------------',
+                'Item 1    x2  10.000',
+                'Item 2    x1   5.000',
+                'Item 3    x3  15.000',
+                '----------------',
+                'TOTAL: Rp 30.000',
+                '----------------',
+                'Terima kasih!'
+            ];
+            return createPrintCommand(lines.join('\n'));
+        }
+
+        async function printText() {
+            if (!isConnected) { showToast('❌ Konek printer dulu!', 'error'); return; }
+            const text = textInput.value.trim() || 'Halo!';
+            try {
+                showToast('🔄 Mencetak...');
+                await sendToPrinter(createPrintCommand(text));
+                showToast('✅ Cetak berhasil!', 'success');
+            } catch (err) {
+                showToast('❌ Gagal cetak: ' + err.message, 'error');
+            }
+        }
+
+        async function printReceipt() {
+            if (!isConnected) { showToast('❌ Konek printer dulu!', 'error'); return; }
+            try {
+                showToast('🔄 Mencetak struk...');
+                await sendToPrinter(createReceiptCommand());
+                showToast('✅ Struk berhasil dicetak!', 'success');
+            } catch (err) {
+                showToast('❌ Gagal cetak: ' + err.message, 'error');
+            }
+        }
+
+        async function printImage() {
+            if (!isConnected) { showToast('❌ Konek printer dulu!', 'error'); return; }
+            try {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*';
+                input.onchange = async (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    showToast('🔄 Memproses gambar...');
+                    const reader = new FileReader();
+                    reader.onload = async (ev) => {
+                        try {
+                            const img = new Image();
+                            img.onload = async () => {
+                                const canvas = document.createElement('canvas');
+                                const ctx = canvas.getContext('2d');
+                                const maxW = 384;
+                                let w = img.width, h = img.height;
+                                if (w > maxW) { h = (h * maxW) / w; w = maxW; }
+                                canvas.width = w; canvas.height = h;
+                                ctx.fillStyle = 'white'; ctx.fillRect(0, 0, w, h);
+                                ctx.drawImage(img, 0, 0, w, h);
+                                const data = ctx.getImageData(0, 0, w, h);
+                                const bitmap = imageToBitmap(data, w, h);
+                                const cmd = createImageCommand(bitmap, w, h);
+                                await sendToPrinter(cmd);
+                                showToast('✅ Gambar dicetak!', 'success');
+                            };
+                            img.src = ev.target.result;
+                        } catch (err) {
+                            showToast('❌ Error: ' + err.message, 'error');
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                };
+                input.click();
+            } catch (err) {
+                showToast('❌ Error: ' + err.message, 'error');
+            }
+        }
+
+        function imageToBitmap(data, w, h) {
+            const pixels = data.data;
+            const bitmap = [];
+            for (let y = 0; y < h; y++) {
+                let byte = 0, bit = 7;
+                for (let x = 0; x < w; x++) {
+                    const idx = (y * w + x) * 4;
+                    const gray = (pixels[idx] + pixels[idx+1] + pixels[idx+2]) / 3;
+                    if (gray < 128) byte |= (1 << bit);
+                    bit--;
+                    if (bit < 0 || x === w-1) { bitmap.push(byte); byte = 0; bit = 7; }
+                }
+            }
+            return bitmap;
+        }
+
+        function createImageCommand(bitmap, w, h) {
+            const bytes = [];
+            bytes.push(0x1B, 0x40);
+            const widthBytes = Math.ceil(w / 8);
+            bytes.push(0x1D, 0x76, 0x30, 0x00);
+            bytes.push(widthBytes & 0xFF, (widthBytes >> 8) & 0xFF);
+            bytes.push(h & 0xFF, (h >> 8) & 0xFF);
+            for (let i = 0; i < bitmap.length; i++) bytes.push(bitmap[i]);
+            bytes.push(0x1B, 0x64, 0x03);
+            bytes.push(0x1D, 0x56, 0x00);
+            return new Uint8Array(bytes);
+        }
+
+        scanBtn.addEventListener('click', scanAndConnect);
+        disconnectBtn.addEventListener('click', disconnect);
+        printTextBtn.addEventListener('click', printText);
+        printReceiptBtn.addEventListener('click', printReceipt);
+        printImageBtn.addEventListener('click', printImage);
+
+        if (!navigator.bluetooth) {
+            showToast('⚠️ Web Bluetooth tidak didukung di browser ini. Pakai Chrome!', 'error');
+        }
+
+        console.log('🖨️ Aplikasi Printer 58mm siap!');
+    </script>
+</body>
+</html>
